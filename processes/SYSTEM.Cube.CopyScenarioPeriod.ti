@@ -1,0 +1,26 @@
+#region Prolog
+
+sCube = pCube ;
+cScenarioFrom = pScenarioFrom ;
+cScenarioTo = pScenarioTo ;
+cPeriodFrom = pPeriod ;
+cPeriodTo = cPeriodFrom ;
+sSkipRule = 0 ;
+
+ExecuteProcess( '}bedrock.cube.data.copy' , 'pLogOutput' , 1
+	, 'pStrictErrorHandling' , 1
+	, 'pCube' , sCube
+	, 'pSrcView' , '' , 'pTgtView' , ''
+	, 'pFilter' , 'Scenario¦ ' | cScenarioFrom | '& Period¦ ' | cPeriodFrom
+	, 'pFilterParallel' , ''
+	, 'pParallelThreads' , 0
+	, 'pEleMapping' , 'Scenario¦' | cScenarioFrom | '->' | cScenarioTo |  '& Period¦' | cPeriodFrom | '->' | cPeriodTo
+	, 'pMappingDelim' , '->' , 'pDimDelim' , '&' , 'pEleStartDelim' , '¦' , 'pEleDelim' , '+'
+	, 'pFactor' , 1 , 'pSuppressConsol' , 1 , 'pSuppressConsolStrings' , 0 , 'pSuppressRules' , 0 , 'pSuppressZero' , 1 , 'pCumulate' , 0
+	, 'pZeroTarget' , 1 , 'pZeroSource' , 0
+	, 'pTemp' , 1 , 'pCubeLogging' , 0 , 'pSandbox' , '' , 'pFile' , 1 , 'pSubN' , 0 );
+
+
+
+
+#endregion

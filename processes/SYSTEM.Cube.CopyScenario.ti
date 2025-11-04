@@ -1,0 +1,120 @@
+#region Prolog
+
+#LASTCHANGE SG, Initial set up of process
+#GENERALCOMMENT This process create snapshots Scenario
+#DATASOURCECOMMENT N/A
+#PROLOGCOMMENT Check Scenario and create one if needed
+#METADATACOMMENT N/A
+#DATACOMMENT N/A
+#EPILOGCOMMENT N/A
+
+
+#----------------------------------------------------
+# Set contants (cXxxx) and parameters (pXxxx)
+#----------------------------------------------------
+cSubsetName = IF( pSubsetName @= '' , 'SYS.CubesToCopy' , pSubsetName ) ;
+cScenarioFrom = pScenarioFrom ;
+cScenarioTo = pScenarioTo ;
+cProcessName = GetProcessName();
+sErr = '' ;
+
+# Random number to be used in temp objects
+#----------------------------------------------------
+cTimeStamp = TIMST( NOW() , '\Y\m\d\h\i\s' ) | NumberToString( RAND * 1000000000 );
+sTimeStamp = TIMST( NOW() , '\Y-\m-\d / \h:\i:\s' );
+cSourceRandObjName = 'Source' | cProcessName | cTimeStamp ;
+cTemp = 1 ;
+
+
+#----------------------------------------------------
+# Check target version if dynamic or static
+#----------------------------------------------------
+sSkipRule = IF( ELISANC( 'Scenario' , 'Calculated Scenarios' , cScenarioTo ) = 1 , 1 , 0 );
+
+
+#----------------------------------------------------
+# Loop through cubes and run copy process
+#----------------------------------------------------
+nNoOfCubes = IF( DIMIX( '}Cubes' , cSubsetName ) > 0 , 1 , SUBSETGETSIZE( '}Cubes' , cSubsetName ));
+nCubeIndex = 1;
+WHILE( nCubeIndex <= nNoOfCubes );
+	sCube = IF( DIMIX( '}Cubes' , cSubsetName ) > 0 , cSubsetName , SUBSETGETELEMENTNAME( '}Cubes' , cSubsetName , nCubeIndex ));
+	sProgress = 'STATUS: ' | NumberToString( ROUNDP( nCubeIndex / nNoOfCubes * 100 , 2 )) | '%' ;
+	LogOutPut('info','Process "}bedrock.cube.data.copy" '| sProgress |' / PARAMETERS: Cube('| sCube |'); ScenarioFrom('| cScenarioFrom |'); ScenarioTo('| cScenarioTo |');');
+
+	# Define Measure mapping
+	sMeasureDim = 'M ' | sCube ;
+
+	# Create source subset for Measure
+	#----------------------------------------------------
+	IF( pMergeMeasure = 0 );
+		sMeasureFilter = '' ;
+		sMeasureMapping = '' ;
+        
+		# Run the copy process for the cube
+		ExecuteProcess( '}bedrock.cube.data.copy' , 'pLogOutput' , 1 , 'pStrictErrorHandling' , 1
+			, 'pCube' , sCube
+			, 'pSrcView' , ''
+			, 'pTgtView' , ''
+			, 'pFilter' , 'Scenario¦ ' | cScenarioFrom | sMeasureFilter
+			, 'pFilterParallel' , '' , 'pParallelThreads' , 0
+			, 'pEleMapping' , 'Scenario¦' | cScenarioFrom | '->' | cScenarioTo | sMeasureMapping
+			, 'pMappingDelim' , '->' , 'pDimDelim' , '&' , 'pEleStartDelim' , '¦' , 'pEleDelim' , '+'
+			, 'pFactor' , 1 , 'pSuppressConsol' , 1 , 'pSuppressConsolStrings' , 0 , 'pSuppressRules' , sSkipRule , 'pSuppressZero' , 1 , 'pCumulate' , 1
+			, 'pZeroTarget' , 1 , 'pZeroSource' , 0
+			, 'pTemp' , 1 , 'pCubeLogging' , 0 , 'pSandbox' , '' , 'pFile' , 1 , 'pSubN' , 0 );
+
+	ELSE;
+
+		# Clear data first
+		ExecuteProcess( '}bedrock.cube.data.clear' , 'pLogOutput' , 1 , 'pStrictErrorHandling' , 1
+			, 'pCube' , sCube
+			, 'pView' , ''
+			, 'pFilter' , 'Scenario¦ ' | cScenarioTo
+			, 'pFilterParallel' , '' , 'pParallelThreads' , 0
+			, 'pDimDelim' , '&' , 'pEleStartDelim' , '¦' , 'pEleDelim' , '+' , 'pSuppressConsolStrings' , 0
+			, 'pCubeLogging' , 0 , 'pTemp' , 1 , 'pSandbox' , '' , 'pSubN' , 0 );
+        
+		sMeasureMDX = '{TM1FILTERBYLEVEL( {TM1DRILLDOWNMEMBER( {[' | sMeasureDim | '].[Total Amount & Eliminations]}, ALL, RECURSIVE )}, 0)}' ;
+		SubsetCreateByMDX( cSourceRandObjName , sMeasureMDX , cTemp );
+
+		nNoOfMeasures = SUBSETGETSIZE( sMeasureDim , cSourceRandObjName );
+		nIndex = 1;
+		WHILE( nIndex <= nNoOfMeasures );
+			sMeasure = SUBSETGETELEMENTNAME( sMeasureDim , cSourceRandObjName , nIndex );
+			sMeasureFilter = ' & ' | sMeasureDim | '¦' | sMeasure ;
+			sMeasureMapping = ' & ' | sMeasureDim | '¦' | sMeasure | '->Amount' ;
+			sMeasureMapping = IF( sMeasure @= 'Amount' % sMeasure @= 'Eliminations' , '' , sMeasureMapping );
+			
+			# Run the copy process for the cube - All other measures under Total Amount except Amount
+			ExecuteProcess( '}bedrock.cube.data.copy' , 'pLogOutput' , 1 , 'pStrictErrorHandling' , 1
+				, 'pCube' , sCube
+				, 'pSrcView' , ''
+				, 'pTgtView' , ''
+				, 'pFilter' , 'Scenario¦ ' | cScenarioFrom | sMeasureFilter
+				, 'pFilterParallel' , '' , 'pParallelThreads' , 0
+				, 'pEleMapping' , 'Scenario¦' | cScenarioFrom | '->' | cScenarioTo | sMeasureMapping
+				, 'pMappingDelim' , '->' , 'pDimDelim' , '&' , 'pEleStartDelim' , '¦' , 'pEleDelim' , '+'
+				, 'pFactor' , 1 , 'pSuppressConsol' , 1 , 'pSuppressConsolStrings' , 0 , 'pSuppressRules' , sSkipRule , 'pSuppressZero' , 1 , 'pCumulate' , 1
+				, 'pZeroTarget' , 0 , 'pZeroSource' , 0
+				, 'pTemp' , 1 , 'pCubeLogging' , 0 , 'pSandbox' , '' , 'pFile' , 1 , 'pSubN' , 0 );
+
+			nIndex = nIndex +1 ;
+		END;
+	ENDIF;
+	# LogOutPut('info','Scenario¦' | cScenarioFrom | '->' | cScenarioTo | sMeasureMapping );
+
+	nCubeIndex = nCubeIndex +1 ;
+END;
+
+#endregion
+#region Epilog
+
+
+#----------------------------------------------------
+# Update Comment for Target Scenario
+#----------------------------------------------------
+sUpdateString = sTimeStamp | ': Forecast copy from ' | cScenarioFrom | ' with ' | IF( pMergeMeasure = 0 , 'measures copied equaly.' , 'Total Amount copied to Amount.' );
+AttrPutS( sUpdateString , 'Scenario' , cScenarioTo , 'Comments' );
+
+#endregion

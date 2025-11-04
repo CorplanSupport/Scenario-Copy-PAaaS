@@ -1,0 +1,41 @@
+{
+	"@type":"Process",
+	"Name":"SYSTEM.Cube.CopyScenarioPeriod",
+	"HasSecurityAccess":false,
+	"Code@Code.link":"SYSTEM.Cube.CopyScenarioPeriod.ti",
+	"DataSource":
+	{
+		"Type":"None"
+	},
+	"Parameters":
+	[
+		{
+			"Name":"pCube",
+			"Prompt":"Cube name",
+			"Value":"Profit and Loss",
+			"Type":"String"
+		},
+		{
+			"Name":"pScenarioFrom",
+			"Prompt":"Scenario From",
+			"Value":"Budget",
+			"Type":"String"
+		},
+		{
+			"Name":"pScenarioTo",
+			"Prompt":"Scenario To",
+			"Value":"Forecast - Working",
+			"Type":"String"
+		},
+		{
+			"Name":"pPeriod",
+			"Prompt":"Period",
+			"Value":"Jul-25",
+			"Type":"String"
+		}
+	],
+	"Variables":[],
+	"UID": "1756979047000",
+	"UIData": "_ParameterConstraints=e30=\f",
+	"VariablesUIData": []
+}

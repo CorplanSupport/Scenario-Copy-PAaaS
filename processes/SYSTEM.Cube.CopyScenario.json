@@ -1,0 +1,41 @@
+{
+	"@type":"Process",
+	"Name":"SYSTEM.Cube.CopyScenario",
+	"HasSecurityAccess":false,
+	"Code@Code.link":"SYSTEM.Cube.CopyScenario.ti",
+	"DataSource":
+	{
+		"Type":"None"
+	},
+	"Parameters":
+	[
+		{
+			"Name":"pScenarioFrom",
+			"Prompt":"REQUIRED:Scenario From",
+			"Value":"Forecast - Working",
+			"Type":"String"
+		},
+		{
+			"Name":"pScenarioTo",
+			"Prompt":"REQUIRED:Scenario To",
+			"Value":"SG Static Copy Test",
+			"Type":"String"
+		},
+		{
+			"Name":"pSubsetName",
+			"Prompt":"OPTIONAL:Enter subset or cube names (i.e. 'SYS.CubesToCopy_Forecast' or 'SYS.CubesToCopy_Budget')",
+			"Value":"SYS.CubesToCopy_Forecast",
+			"Type":"String"
+		},
+		{
+			"Name":"pMergeMeasure",
+			"Prompt":"REQUIRED:Select 1 = 'Total Amount' to 'Amount', 0 = 'Amount' to 'Amount'",
+			"Value":0,
+			"Type":"Numeric"
+		}
+	],
+	"Variables":[],
+	"UID": "1757931171000",
+	"UIData": "_ParameterConstraints=e30=\f",
+	"VariablesUIData": []
+}
